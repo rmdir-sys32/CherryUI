@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { trackCLIEvent } from '../utils/analytics';
 import { handleSessionCommand } from '../utils/sessionCommandHandling';
 
 // const history = {
@@ -26,15 +27,12 @@ export const useTerminal = () => {
     }, [history, scrollToBottom]);
 
     const saveToLocal = useCallback(async (cmdText) => {
-        // Validate input
         if (!cmdText.trim()) return;
 
-        // Clear input and update command history
         setInput('');
         commandHistoryRef.current.push(cmdText);
         setCommandIndex(-1);
 
-        // Create new history entry with initial state
         const newEntry = {
             id: Date.now().toString(),
             command: cmdText,
@@ -46,20 +44,54 @@ export const useTerminal = () => {
             },
         };
 
-        // Add entry to history and show loading state
         setHistory(prev => [...prev, newEntry]);
         setIsLoading(true);
 
+        const start = performance.now();   // 🔥 performance tracking
+
         try {
-            // Execute command via Session storage
             const response = handleSessionCommand(cmdText);
 
-            // Validate response
             if (!response) {
                 throw new Error("No response received from command handler");
             }
 
-            // Update history with the response
+            const normalized = cmdText.trim().toLowerCase();
+            const cmd = normalized.split(" ")[0];
+
+            const duration = performance.now() - start;
+
+            // 🔥 GLOBAL CLI TRACKING
+            trackCLIEvent(cmd, {
+                success: response.success,
+                length: cmdText.length,
+                time_ms: Math.round(duration),
+                type: response.type || "unknown"
+            });
+
+            // 🔥 COMMAND-SPECIFIC TRACKING
+            if (cmd === "set") {
+                const [, key] = normalized.split(" ");
+                trackCLIEvent("set", { key: key || "unknown", success: response.success });
+            }
+
+            if (cmd === "get") {
+                const [, key] = normalized.split(" ");
+                trackCLIEvent("get", { key: key || "unknown", found: response.success });
+            }
+
+            if (cmd === "clear" || cmd === "flushall") {
+                trackCLIEvent("clear", { ui_cleared: true, storage_cleared: true });
+
+                // 🧹 CLEAR TERMINAL UI
+                setHistory([]);
+                commandHistoryRef.current = [];
+                setCommandIndex(-1);
+                setIsLoading(false);
+                return;
+            }
+
+            // Normal response update
             setHistory(prev =>
                 prev.map(entry =>
                     entry.id === newEntry.id
@@ -76,8 +108,12 @@ export const useTerminal = () => {
             );
 
         } catch (error) {
-            // Handle any errors during command execution
             console.error('Command execution error:', error);
+
+            trackCLIEvent("cli_error", {
+                message: error.message || "unknown",
+                command: cmdText.split(" ")[0]
+            });
 
             setHistory(prev =>
                 prev.map(entry =>
@@ -94,11 +130,11 @@ export const useTerminal = () => {
                 )
             );
         } finally {
-            // Always clear loading state
             setIsLoading(false);
         }
 
     }, []);
+
 
     const handleKeyDown = useCallback((e) => {
         if (e.key === 'Enter') {

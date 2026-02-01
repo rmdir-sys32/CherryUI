@@ -2,7 +2,7 @@ import ResponseStatus from "../classes/ResponseStatus";
 
 // Session storage key prefix to avoid conflicts
 const SESSION_PREFIX = 'cherrydb_session_';
- 
+
 class SessionStorageManager {
     constructor(prefix = SESSION_PREFIX) {
         this.prefix = prefix;
@@ -253,8 +253,12 @@ export const handleSessionKeys = (cmd_list) => {
  * @returns {ResponseStatus} - Response status object
  */
 export const handleSessionClear = (cmd_list) => {
-    const success = storage.clear();
 
+    return new ResponseStatus(true, "OK", "success");
+};
+
+export const handleSessionFlushAll = (cmd_list) => {
+    const success = storage.clear();
     if (!success) {
         return new ResponseStatus(false, "Failed to clear session storage", "error");
     }
@@ -274,7 +278,7 @@ export const SESSION_COMMANDS = {
     'exists': handleSessionExists,
     'keys': handleSessionKeys,
     'clear': handleSessionClear,
-    'flushall': handleSessionClear, // Alias for clear
+    'cherrypluck': handleSessionFlushAll, // Alias for clear
 };
 
 /**
@@ -324,7 +328,8 @@ GET <key>            - Retrieve value for a key
 DEL <key>            - Delete a key
 EXISTS <key>         - Check if a key exists
 KEYS                 - List all stored keys
-CLEAR                - Clear all session data
+CLEAR                - Clear Terminal
+CHERRYPLUCK          - Clear all session data
 HELP                 - Show this help message
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 

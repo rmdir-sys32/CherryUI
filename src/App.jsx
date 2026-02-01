@@ -1,11 +1,11 @@
-import { RefreshCcw } from "lucide-react";
+import { Analytics } from "@vercel/analytics/react";
 import logo from './assets/logo.png';
 import { Terminal } from './components/Terminal/Terminal';
 
 function App() {
     return (
         <div className="relative flex min-h-screen flex-col items-center justify-center p-4 overflow-hidden geist-mono max-h-screen ">
-
+            <Analytics />
             {/* Background Gradient Mesh */}
             <div className="absolute inset-0 z-0">
                 <div className="absolute top-[-10%] left-[-10%] h-[50%] w-[50%] rounded-full   blur-[120px]" />

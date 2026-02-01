@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { executeCommand } from '../services/api';
+import { handleSessionCommand } from '../utils/sessionCommandHandling';
 
 // const history = {
 //     id: Date.now().toString(),
@@ -25,70 +25,85 @@ export const useTerminal = () => {
         scrollToBottom();
     }, [history, scrollToBottom]);
 
-    const runCommand = useCallback(async (cmdText) => {
+    const saveToLocal = useCallback(async (cmdText) => {
+        // Validate input
         if (!cmdText.trim()) return;
+
+        // Clear input and update command history
         setInput('');
-        // Add to internal history for Up/Down arrow navigation
         commandHistoryRef.current.push(cmdText);
         setCommandIndex(-1);
 
+        // Create new history entry with initial state
         const newEntry = {
             id: Date.now().toString(),
             command: cmdText,
             timestamp: new Date(),
             response: {
-                success: "false", output: "", type: "error"
+                success: false,
+                output: "Processing...",
+                type: "info"
             },
         };
 
+        // Add entry to history and show loading state
         setHistory(prev => [...prev, newEntry]);
         setIsLoading(true);
 
-        // Execute via API
-        const response = await executeCommand(cmdText);
+        try {
+            // Execute command via Session storage
+            const response = handleSessionCommand(cmdText);
 
-        if (response == null || response.success == false) {
+            // Validate response
+            if (!response) {
+                throw new Error("No response received from command handler");
+            }
 
+            // Update history with the response
             setHistory(prev =>
                 prev.map(entry =>
                     entry.id === newEntry.id
-                        ? { ...entry, response }
+                        ? {
+                            ...entry,
+                            response: {
+                                success: response.success,
+                                output: response.output || "",
+                                type: response.type || (response.success ? "success" : "error")
+                            }
+                        }
                         : entry
                 )
             );
 
-            setIsLoading(false)
-            return;
+        } catch (error) {
+            // Handle any errors during command execution
+            console.error('Command execution error:', error);
+
+            setHistory(prev =>
+                prev.map(entry =>
+                    entry.id === newEntry.id
+                        ? {
+                            ...entry,
+                            response: {
+                                success: false,
+                                output: error.message || "An unexpected error occurred",
+                                type: "error"
+                            }
+                        }
+                        : entry
+                )
+            );
+        } finally {
+            // Always clear loading state
+            setIsLoading(false);
         }
 
-        setHistory(prev =>
-            prev.map(entry =>
-                entry.id === newEntry.id
-                    ? { ...entry, response }
-                    : entry
-            )
-        );
-        setIsLoading(false);
-
     }, []);
-
-    const saveToLocal = async (cmdText) => {
-        const newEntry = {
-            id: Date.now().toString(),
-            command: cmdText,
-            timestamp: new Date(),
-            response: {
-                success: "false", output: "", type: "error"
-            },
-        };
-
-        setHistory(prev => [...prev, newEntry]);
-    }
 
     const handleKeyDown = useCallback((e) => {
         if (e.key === 'Enter') {
             e.preventDefault();
-            runCommand(input);
+            saveToLocal(input);
         } else if (e.key === 'ArrowUp') {
             e.preventDefault();
             if (commandHistoryRef.current.length > 0) {
@@ -118,7 +133,7 @@ export const useTerminal = () => {
                 setInput('');
             }
         }
-    }, [input, commandIndex, runCommand]);
+    }, [input, commandIndex, saveToLocal]);
 
     const clearHistory = useCallback(() => {
         setHistory([]);
@@ -130,7 +145,7 @@ export const useTerminal = () => {
         history,
         input,
         setInput,
-        runCommand,
+        saveToLocal,
         handleKeyDown,
         isLoading,
         clearHistory,

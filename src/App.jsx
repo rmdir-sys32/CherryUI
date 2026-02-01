@@ -1,15 +1,8 @@
 import { RefreshCcw } from "lucide-react";
-import { useEffect } from 'react';
 import logo from './assets/logo.png';
 import { Terminal } from './components/Terminal/Terminal';
-import { useConnectionStatus } from './hooks/useConnectionStatus';
+
 function App() {
-    const { isConnected, checkConnection } = useConnectionStatus();
-
-    useEffect(() => {
-        checkConnection()
-    }, [])
-
     return (
         <div className="relative flex min-h-screen flex-col items-center justify-center p-4 overflow-hidden geist-mono max-h-screen ">
 
@@ -40,23 +33,15 @@ function App() {
                     <p className="text-white/60">
                         In-Memory Key-Value Store &bull;{' '}
                         <span className='inline-flex justify-center items-center gap-2'>
-                            <span className={isConnected ? "text-green-400" : "text-red-400"}>
-                                {isConnected ? "Connected" : "Disconnected"}
+                            <span className="text-green-400" >
+                                Connected
                             </span>
-                            <button
-                                onClick={() => checkConnection()}
-                                className="hover:text-white transition-colors focus:outline-none active:rotate-180 duration-500"
-                                title="Refresh connection"
-                            >
-                                <RefreshCcw size={14} className={!isConnected ? "" : "hidden"} />
-                            </button>
-
                         </span>
 
                     </p>
                 </div>
 
-                <Terminal isConnected={isConnected} />
+                <Terminal />
             </div>
         </div>
     );

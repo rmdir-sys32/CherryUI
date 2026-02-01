@@ -2,7 +2,7 @@ import { useTerminal } from '../../hooks/useTerminal';
 import { TerminalWindow } from '../ui/terminal-window';
 import { TerminalInput } from './TerminalInput';
 import { TerminalOutput } from './TerminalOutput';
-export const Terminal = ({ isConnected }) => {
+export const Terminal = () => {
 
     const {
         history,
@@ -10,7 +10,8 @@ export const Terminal = ({ isConnected }) => {
         setInput,
         handleKeyDown,
         isLoading,
-        terminalEndRef
+        terminalEndRef,
+        saveToLocal
     } = useTerminal();
 
 
@@ -37,7 +38,7 @@ export const Terminal = ({ isConnected }) => {
                     onInputChange={setInput}
                     onKeyDown={handleKeyDown}
                     isLoading={isLoading}
-                    isConnected={isConnected}
+                    saveToLocal={saveToLocal}
                 />
 
                 <div ref={terminalEndRef} />

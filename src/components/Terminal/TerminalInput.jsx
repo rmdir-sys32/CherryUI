@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-export const TerminalInput = ({ input, onInputChange, onKeyDown, isLoading, isConnected }) => {
+export const TerminalInput = ({ input, onInputChange, onKeyDown, isLoading }) => {
     const inputRef = useRef(null);
 
     useEffect(() => {
@@ -22,7 +22,7 @@ export const TerminalInput = ({ input, onInputChange, onKeyDown, isLoading, isCo
                 onKeyDown={onKeyDown}
                 disabled={isLoading}
                 className="flex-1 bg-transparent border-none outline-none text-white/90 placeholder-white/30"
-                placeholder={isLoading ? "Processing..." : isConnected ? "Type a command..." : "Disconnected"}
+                placeholder={isLoading ? "Processing..." : "Type a command..."}
                 autoComplete="off"
                 spellCheck="false"
             />

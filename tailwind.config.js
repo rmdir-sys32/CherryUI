@@ -18,6 +18,8 @@ module.exports = {
             fontFamily: {
                 sans: ['var(--font-geist-sans)'],
                 mono: ['var(--font-geist-mono)'],
+                geist: ["Geist", "system-ui", "sans-serif"],
+                geistMono: ["Geist Mono", "monospace"],
             },
             colors: {
                 border: "hsl(var(--border))",

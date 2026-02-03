@@ -19,7 +19,11 @@ export const useTerminal = () => {
 
     // Auto-scroll to bottom
     const scrollToBottom = useCallback(() => {
-        terminalEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+        terminalEndRef.current?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'nearest',
+            inline: 'nearest'
+        });
     }, []);
 
     useEffect(() => {

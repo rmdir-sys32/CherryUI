@@ -3,7 +3,7 @@ import { cn } from '../../utils/cn';
 export const TerminalWindow = ({ children, className }) => {
     return (
         <div className={cn(
-            "relative w-full max-w-3xl overflow-hidden rounded-xl border border-white/10 bg-black/80 shadow-2xl backdrop-blur-sm",
+            "relative w-full max-w-3xl overflow-hidden rounded-xl border border-white/10 bg-black/80 shadow-2xl backdrop-blur-sm", 
             className
         )}>
             {/* Header / Title Bar */}

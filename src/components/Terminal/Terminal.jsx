@@ -18,7 +18,7 @@ export const Terminal = () => {
 
     return (
         <TerminalWindow className="h-[500px] flex flex-col">
-            <div className="flex-1 overflow-y-auto min-h-0 p-2">
+            <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 p-2 scroll-smooth">
                 {/* Intro Message */}
                 <div className="mb-4 text-white/60">
                     Welcome to CherryDB v1.0.0
@@ -41,7 +41,7 @@ export const Terminal = () => {
                     saveToLocal={saveToLocal}
                 />
 
-                <div ref={terminalEndRef} />
+                <div ref={terminalEndRef} className="h-1" />
             </div>
         </TerminalWindow>
     );

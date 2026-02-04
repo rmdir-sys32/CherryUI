@@ -1,9 +1,8 @@
 import { AnimatedGridPattern } from "@/components/ui/animated-grid-pattern";
 import { cn } from "@/lib/utils";
 import { Analytics } from "@vercel/analytics/react";
-import { SpeedInsights } from "@vercel/speed-insights/next";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 import { Tweet } from "react-tweet";
-import banner from './assets/banner.png';
 import { Terminal } from './components/Terminal/Terminal';
 function App() {
     return (

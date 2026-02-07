@@ -61,7 +61,7 @@ function App() {
                             cFlassName="w-full h-16"
                         />
                     </a>
-                        <h1 className='text-3xl py-1'>CherryDB</h1>
+
                     </div>
                     <p className="text-white/60">
                         In-Memory Key-Value Store &bull;{' '}

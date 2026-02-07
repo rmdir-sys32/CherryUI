@@ -2,7 +2,7 @@ import { cn } from '../../utils/cn';
 
 export const TerminalOutput = ({ entry }) => {
     const { command, response } = entry;
- 
+
     return (
         <div className="mb-2 space-y-1">
             {/* Command Line */}

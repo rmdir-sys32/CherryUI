@@ -7,7 +7,7 @@ import { PostHogProvider } from 'posthog-js/react'
 const options = {
     api_host: import.meta.env.VITE_PUBLIC_POSTHOG_HOST,
     capture_exceptions: true,
-    debug: import.meta.env.MODE === 'development',
+    debug: false,
 }
 
 const posthogKey = import.meta.env.VITE_PUBLIC_POSTHOG_KEY;

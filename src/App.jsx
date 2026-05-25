@@ -93,14 +93,13 @@ function App() {
             </div>
 
             {/* Community Buzz Section */}
-            <div className="z-10 w-full max-w-3xl mt-16 mb-8">
+            {/* <div className="z-10 w-full max-w-3xl mt-16 mb-8">
                 <div className="text-center mb-6">
                     <h2 className="text-2xl font-bold text-white/90 mb-2">💬 Community Buzz</h2>
                     <p className="text-white/60 text-sm">What people are saying about in-memory databases</p>
                 </div>
                 <div className="flex justify-center">
                     <div className="relative">
-                        {/* Glow effect behind tweet */}
                         <div className="absolute inset-0 bg-gradient-to-r from-green-500/10 via-cyan-500/10 to-blue-500/10 blur-xl rounded-2xl" />
                         <div className="relative">
                             <Suspense fallback={<div className="h-64 w-full bg-white/5 animate-pulse rounded-xl" />}>
@@ -109,7 +108,7 @@ function App() {
                         </div>
                     </div>
                 </div>
-            </div>
+            </div> */}
 
         </div>
     );

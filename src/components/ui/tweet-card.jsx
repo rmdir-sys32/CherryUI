@@ -1,9 +1,19 @@
 /* eslint-disable @next/next/no-img-element */
-import { Suspense } from "react"
+import { useEffect, useState } from "react"
 import { enrichTweet } from "react-tweet";
-import { getTweet } from "react-tweet/api";
-
 import { cn } from "@/lib/utils"
+
+// Helper to fetch tweet on client side using react-tweet's public API proxy
+const fetchTweet = async (id) => {
+  try {
+    const res = await fetch(`https://react-tweet.vercel.app/api/tweet/${id}`);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (error) {
+    console.error("Failed to fetch tweet:", error);
+    return null;
+  }
+};
 
 const Twitter = ({
   className,
@@ -240,33 +250,60 @@ export const MagicTweet = ({
 }
 
 /**
- * TweetCard (Server Side Only)
+ * TweetCard (Client Side Friendly)
  */
-export const TweetCard = async ({
+export const TweetCard = ({
   id,
   components,
   fallback = <TweetSkeleton />,
   onError,
   ...props
 }) => {
-  const tweet = id
-    ? await getTweet(id).catch((err) => {
-        if (onError) {
-          onError(err)
-        } else {
-          console.error(err)
+  const [tweet, setTweet] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    if (!id) {
+      setLoading(false);
+      return;
+    }
+
+    let isMounted = true;
+    setLoading(true);
+
+    fetchTweet(id)
+      .then((data) => {
+        if (isMounted) {
+          if (data && data.data) {
+            setTweet(data.data);
+          } else {
+            setError(new Error("Tweet not found"));
+          }
+          setLoading(false);
         }
       })
-    : undefined
+      .catch((err) => {
+        if (isMounted) {
+          setError(err);
+          setLoading(false);
+          if (onError) onError(err);
+        }
+      });
 
-  if (!tweet) {
+    return () => {
+      isMounted = false;
+    };
+  }, [id, onError]);
+
+  if (loading) return fallback;
+
+  if (error || !tweet) {
     const NotFound = components?.TweetNotFound || TweetNotFound
     return <NotFound {...props} />;
   }
 
   return (
-    <Suspense fallback={fallback}>
-      <MagicTweet tweet={tweet} {...props} />
-    </Suspense>
+    <MagicTweet tweet={tweet} {...props} />
   );
 }

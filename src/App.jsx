@@ -2,6 +2,7 @@ import { AnimatedGridPattern } from "@/components/ui/animated-grid-pattern";
 import { cn } from "@/lib/utils";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
+import { Suspense } from "react";
 import { Tweet } from "react-tweet";
 import { Terminal } from './components/Terminal/Terminal';
 function App() {
@@ -102,7 +103,9 @@ function App() {
                         {/* Glow effect behind tweet */}
                         <div className="absolute inset-0 bg-gradient-to-r from-green-500/10 via-cyan-500/10 to-blue-500/10 blur-xl rounded-2xl" />
                         <div className="relative">
-                            <Tweet id="2018699882123448409" />
+                            <Suspense fallback={<div className="h-64 w-full bg-white/5 animate-pulse rounded-xl" />}>
+                                <Tweet id="2018699882123448409" />
+                            </Suspense>
                         </div>
                     </div>
                 </div>

@@ -102,7 +102,7 @@ function App() {
                         {/* Glow effect behind tweet */}
                         <div className="absolute inset-0 bg-gradient-to-r from-green-500/10 via-cyan-500/10 to-blue-500/10 blur-xl rounded-2xl" />
                         <div className="relative">
-                            <Tweet id="1635843477815554048" />
+                            <Tweet id="2018699882123448409" />
                         </div>
                     </div>
                 </div>

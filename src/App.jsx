@@ -24,7 +24,7 @@ function App() {
             /> */}
             {/* Background Gradient Mesh */}
             <div className="absolute inset-0 z-0">
-                <div className="absolute top-[-10%] left-[-10%] h`-[50%] w-[50%] rounded-full   blur-[120px]" />
+                <div className="absolute top-[-10%] left-[-10%] h-[50%] w-[50%] rounded-full   blur-[120px]" />
                 <div className="absolute bottom-[-10%] right-[-10%] h-[50%] w-[50%] rounded-full bg-black/30 blur-[120px]" />
                 <div className="absolute top-[50%] left-[50%] h-[50%] w-[50%] translate-x-[-50%] translate-y-[-50%] rounded-full bg-black/20 blur-[100px]" />
             </div>
@@ -58,7 +58,7 @@ function App() {
                         <img
                             src="https://peerlist.io/api/v1/projects/embed/PRJH9OBE78R7QAD8KFAGN96D9PA6Q8?showUpvote=true&theme=dark"
                             alt="CherryDB"
-                            cFlassName="w-full h-16"
+                            className="w-full h-16"
                         />
                     </a>
 
@@ -102,7 +102,7 @@ function App() {
                         {/* Glow effect behind tweet */}
                         <div className="absolute inset-0 bg-gradient-to-r from-green-500/10 via-cyan-500/10 to-blue-500/10 blur-xl rounded-2xl" />
                         <div className="relative">
-                            <Tweet id="2018699882123448409" />
+                            <Tweet id="1635843477815554048" />
                         </div>
                     </div>
                 </div>

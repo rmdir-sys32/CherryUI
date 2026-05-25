@@ -11,10 +11,16 @@ const options = {
     debug: import.meta.env.MODE === 'development',
 }
 
+const posthogKey = import.meta.env.VITE_PUBLIC_POSTHOG_KEY;
+
 ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>
-        <PostHogProvider apiKey={import.meta.env.VITE_PUBLIC_POSTHOG_KEY} options={options}>
+        {posthogKey ? (
+            <PostHogProvider apiKey={posthogKey} options={options}>
+                <App />
+            </PostHogProvider>
+        ) : (
             <App />
-        </PostHogProvider>
+        )}
     </React.StrictMode>,
 )

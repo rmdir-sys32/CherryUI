@@ -2,7 +2,6 @@ import { AnimatedGridPattern } from "@/components/ui/animated-grid-pattern";
 import { cn } from "@/lib/utils";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
-import { Tweet } from "react-tweet";
 import { Terminal } from './components/Terminal/Terminal';
 function App() {
     return (
@@ -24,7 +23,7 @@ function App() {
             /> */}
             {/* Background Gradient Mesh */}
             <div className="absolute inset-0 z-0">
-                <div className="absolute top-[-10%] left-[-10%] h`-[50%] w-[50%] rounded-full   blur-[120px]" />
+                <div className="absolute top-[-10%] left-[-10%] h-[50%] w-[50%] rounded-full   blur-[120px]" />
                 <div className="absolute bottom-[-10%] right-[-10%] h-[50%] w-[50%] rounded-full bg-black/30 blur-[120px]" />
                 <div className="absolute top-[50%] left-[50%] h-[50%] w-[50%] translate-x-[-50%] translate-y-[-50%] rounded-full bg-black/20 blur-[100px]" />
             </div>
@@ -58,7 +57,7 @@ function App() {
                         <img
                             src="https://peerlist.io/api/v1/projects/embed/PRJH9OBE78R7QAD8KFAGN96D9PA6Q8?showUpvote=true&theme=dark"
                             alt="CherryDB"
-                            cFlassName="w-full h-16"
+                            className="w-full h-16"
                         />
                     </a>
 
@@ -78,8 +77,8 @@ function App() {
                 <div className="flex flex-col justify-center items-center gap-2">
                     <div className="flex items-center gap-2">
                         <p className="text-white/60 font-bold">Use via 🐋</p>
-                        <a href="https://hub.docker.com/r/mtabish/cherrydb" target="_blank" rel="noopener noreferrer" >
-                            <img src="https://img.shields.io/badge/docker-mtabish%2Fcherrydb-blue.svg?logo=docker" alt="Docker Hub" />
+                        <a href="https://hub.docker.com/r/mtabish/cherrydb-java" target="_blank" rel="noopener noreferrer" >
+                            <img src="https://img.shields.io/badge/docker-mtabish%2Fcherrydb--java-blue.svg?logo=docker" alt="Docker Hub" />
                         </a>
                     </div>
                     <div>
@@ -92,21 +91,22 @@ function App() {
             </div>
 
             {/* Community Buzz Section */}
-            <div className="z-10 w-full max-w-3xl mt-16 mb-8">
+            {/* <div className="z-10 w-full max-w-3xl mt-16 mb-8">
                 <div className="text-center mb-6">
                     <h2 className="text-2xl font-bold text-white/90 mb-2">💬 Community Buzz</h2>
                     <p className="text-white/60 text-sm">What people are saying about in-memory databases</p>
                 </div>
                 <div className="flex justify-center">
                     <div className="relative">
-                        {/* Glow effect behind tweet */}
                         <div className="absolute inset-0 bg-gradient-to-r from-green-500/10 via-cyan-500/10 to-blue-500/10 blur-xl rounded-2xl" />
                         <div className="relative">
-                            <Tweet id="2018699882123448409" />
+                            <Suspense fallback={<div className="h-64 w-full bg-white/5 animate-pulse rounded-xl" />}>
+                                <Tweet id="2018699882123448409" />
+                            </Suspense>
                         </div>
                     </div>
                 </div>
-            </div>
+            </div> */}
 
         </div>
     );

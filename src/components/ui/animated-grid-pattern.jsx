@@ -36,12 +36,13 @@ export function AnimatedGridPattern({
 
     // Function to update squares
     const updateSquares = () => {
-        setSquares((currentSquares) =>
-            currentSquares.map((sq) => ({
+        setSquares((currentSquares) => {
+            if (!Array.isArray(currentSquares)) return [];
+            return currentSquares.map((sq) => ({
                 ...sq,
                 pos: getPos(),
-            }))
-        );
+            }));
+        });
     };
 
     // Update squares at regular intervals
@@ -101,25 +102,30 @@ export function AnimatedGridPattern({
             </defs>
             <rect width="100%" height="100%" fill={`url(#${id})`} />
             <svg x={x} y={y} className="overflow-visible">
-                {squares.map(({ pos: [x, y], id }, index) => (
-                    <rect
-                        key={`${id}-${index}`}
-                        width={width - 1}
-                        height={height - 1}
-                        x={x * width + 1}
-                        y={y * height + 1}
-                        fill="currentColor"
-                        strokeWidth="0"
-                    >
-                        <animate
-                            attributeName="opacity"
-                            values={`0;${maxOpacity};0`}
-                            dur={`${duration}s`}
-                            begin={`${index * repeatDelay}s`}
-                            repeatCount="indefinite"
-                        />
-                    </rect>
-                ))}
+                {Array.isArray(squares) && squares.map((sq, index) => {
+                    const { pos, id: sqId } = sq || {};
+                    if (!Array.isArray(pos)) return null;
+                    const [sqX, sqY] = pos;
+                    return (
+                        <rect
+                            key={`${sqId}-${index}`}
+                            width={width - 1}
+                            height={height - 1}
+                            x={sqX * width + 1}
+                            y={sqY * height + 1}
+                            fill="currentColor"
+                            strokeWidth="0"
+                        >
+                            <animate
+                                attributeName="opacity"
+                                values={`0;${maxOpacity};0`}
+                                dur={`${duration}s`}
+                                begin={`${index * repeatDelay}s`}
+                                repeatCount="indefinite"
+                            />
+                        </rect>
+                    );
+                })}
             </svg>
         </svg>
     );

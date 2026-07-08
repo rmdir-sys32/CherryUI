@@ -39,13 +39,14 @@ class SessionStorageManager {
     }
 
     /**
-     * Delete a key from session storage
+     * Delete a key and its TTL from session storage
      * @param {string} key - The key to delete
      * @returns {boolean} - Success status
      */
     delete(key) {
         try {
             sessionStorage.removeItem(this.prefix + key);
+            sessionStorage.removeItem(this.prefix + '_ttl_' + key);
             return true;
         } catch (error) {
             console.error('Failed to delete from session storage:', error);
@@ -63,7 +64,56 @@ class SessionStorageManager {
     }
 
     /**
-     * Get all keys stored with the prefix
+     * Set a time-to-live for a key
+     * @param {string} key - The key
+     * @param {number} ttlMs - TTL in milliseconds
+     * @returns {boolean} - Success status
+     */
+    setTTL(key, ttlMs) {
+        try {
+            const expiryTime = Date.now() + ttlMs;
+            sessionStorage.setItem(this.prefix + '_ttl_' + key, expiryTime.toString());
+            return true;
+        } catch (error) {
+            console.error('Failed to set TTL:', error);
+            return false;
+        }
+    }
+
+    /**
+     * Get the remaining time-to-live of a key in milliseconds
+     * @param {string} key - The key
+     * @returns {number} - TTL in ms, -1 if no TTL, -2 if expired/not found
+     */
+    getRemainingTTL(key) {
+        if (!this.exists(key)) {
+            return -2;
+        }
+        const expiryStr = sessionStorage.getItem(this.prefix + '_ttl_' + key);
+        if (!expiryStr) {
+            return -1;
+        }
+        const expiryTime = parseInt(expiryStr, 10);
+        const remaining = expiryTime - Date.now();
+        if (remaining <= 0) {
+            // Passive lazy deletion
+            this.delete(key);
+            return -2;
+        }
+        return remaining;
+    }
+
+    /**
+     * Check if key has expired and clean it if so
+     * @param {string} key - The key
+     * @returns {boolean} - True if key is expired/does not exist
+     */
+    checkExpired(key) {
+        return this.getRemainingTTL(key) === -2;
+    }
+
+    /**
+     * Get all keys stored with the prefix (ignoring TTL keys and expired keys)
      * @returns {string[]} - Array of keys (without prefix)
      */
     getAllKeys() {
@@ -71,7 +121,13 @@ class SessionStorageManager {
         for (let i = 0; i < sessionStorage.length; i++) {
             const key = sessionStorage.key(i);
             if (key && key.startsWith(this.prefix)) {
-                keys.push(key.substring(this.prefix.length));
+                const suffix = key.substring(this.prefix.length);
+                if (!suffix.startsWith('_ttl_')) {
+                    // Check expiration on-the-fly
+                    if (!this.checkExpired(suffix)) {
+                        keys.push(suffix);
+                    }
+                }
             }
         }
         return keys;
@@ -85,6 +141,13 @@ class SessionStorageManager {
         try {
             const keys = this.getAllKeys();
             keys.forEach(key => this.delete(key));
+            // Also clean up any loose TTL keys
+            for (let i = sessionStorage.length - 1; i >= 0; i--) {
+                const key = sessionStorage.key(i);
+                if (key && key.startsWith(this.prefix)) {
+                    sessionStorage.removeItem(key);
+                }
+            }
             return true;
         } catch (error) {
             console.error('Failed to clear session storage:', error);
@@ -97,16 +160,16 @@ class SessionStorageManager {
 const storage = new SessionStorageManager();
 
 /**
- * Handle SET command - Store a key-value pair in session storage
- * @param {string[]} cmd_list - Command array [command, key, value]
+ * Handle SET command - Store a key-value pair with optional EX/PX expiration
+ * @param {string[]} cmd_list - Command array [command, key, value, option, expiry]
  * @returns {ResponseStatus} - Response status object
  */
 export const handleSessionSet = (cmd_list) => {
     // Validate argument count
-    if (cmd_list.length !== 3) {
+    if (cmd_list.length !== 3 && cmd_list.length !== 5) {
         return new ResponseStatus(
             false,
-            `Expected 2 arguments, got: ${cmd_list.length - 1}`,
+            `Expected 2 or 4 arguments, got: ${cmd_list.length - 1}`,
             "error"
         );
     }
@@ -119,11 +182,37 @@ export const handleSessionSet = (cmd_list) => {
         return new ResponseStatus(false, "Invalid key or value", "error");
     }
 
+    let ttlMs = null;
+    if (cmd_list.length === 5) {
+        const option = cmd_list[3]?.toUpperCase();
+        const expiryValStr = cmd_list[4];
+        const expiryVal = parseInt(expiryValStr, 10);
+
+        if (isNaN(expiryVal) || expiryVal <= 0) {
+            return new ResponseStatus(false, "ERR value is not an integer or out of range", "error");
+        }
+
+        if (option === 'EX') {
+            ttlMs = expiryVal * 1000;
+        } else if (option === 'PX') {
+            ttlMs = expiryVal;
+        } else {
+            return new ResponseStatus(false, "ERR syntax error", "error");
+        }
+    }
+
     // Store in session storage
     const success = storage.set(key, value);
 
     if (!success) {
         return new ResponseStatus(false, "Failed to store value", "error");
+    }
+
+    if (ttlMs !== null) {
+        storage.setTTL(key, ttlMs);
+    } else {
+        // If there was a previous TTL, clear it when key is overwritten
+        sessionStorage.removeItem(storage.prefix + '_ttl_' + key);
     }
 
     return new ResponseStatus(true, "OK", "success");
@@ -151,6 +240,11 @@ export const handleSessionGet = (cmd_list) => {
         return new ResponseStatus(false, "Invalid key", "error");
     }
 
+    // Lazy expiration cleanup
+    if (storage.checkExpired(key)) {
+        return new ResponseStatus(false, "(nil)", "error");
+    }
+
     // Retrieve from session storage
     const value = storage.get(key);
 
@@ -162,51 +256,105 @@ export const handleSessionGet = (cmd_list) => {
 };
 
 /**
- * Handle DEL command - Delete a key from session storage
- * @param {string[]} cmd_list - Command array [command, key]
+ * Handle DEL command - Delete keys from session storage
+ * @param {string[]} cmd_list - Command array [command, key1, key2, ...]
  * @returns {ResponseStatus} - Response status object
  */
 export const handleSessionDel = (cmd_list) => {
     // Validate argument count
-    if (cmd_list.length !== 2) {
+    if (cmd_list.length < 2) {
         return new ResponseStatus(
             false,
-            `Expected 1 argument, got: ${cmd_list.length - 1}`,
+            `Expected at least 1 argument, got: ${cmd_list.length - 1}`,
             "error"
         );
     }
 
-    const key = cmd_list[1]?.trim();
-
-    // Validate key
-    if (!key) {
-        return new ResponseStatus(false, "Invalid key", "error");
+    let deletedCount = 0;
+    for (let i = 1; i < cmd_list.length; i++) {
+        const key = cmd_list[i]?.trim();
+        if (key) {
+            // Lazy check expiration; if not expired and exists, delete
+            if (!storage.checkExpired(key) && storage.exists(key)) {
+                if (storage.delete(key)) {
+                    deletedCount++;
+                }
+            }
+        }
     }
 
-    // Check if key exists
-    const exists = storage.exists(key);
-
-    if (!exists) {
-        return new ResponseStatus(true, "No key to delete", "success");
-    }
-
-    // Delete from session storage
-    const success = storage.delete(key);
-
-    if (!success) {
-        return new ResponseStatus(false, "Failed to delete key", "error");
-    }
-
-    return new ResponseStatus(true, "OK", "success");
+    return new ResponseStatus(true, `(integer) ${deletedCount}`, "success");
 };
 
 /**
- * Handle EXISTS command - Check if a key exists in session storage
- * @param {string[]} cmd_list - Command array [command, key]
+ * Handle EXISTS command - Check if keys exist in session storage
+ * @param {string[]} cmd_list - Command array [command, key1, key2, ...]
  * @returns {ResponseStatus} - Response status object
  */
 export const handleSessionExists = (cmd_list) => {
     // Validate argument count
+    if (cmd_list.length < 2) {
+        return new ResponseStatus(
+            false,
+            `Expected at least 1 argument, got: ${cmd_list.length - 1}`,
+            "error"
+        );
+    }
+
+    let existsCount = 0;
+    for (let i = 1; i < cmd_list.length; i++) {
+        const key = cmd_list[i]?.trim();
+        if (key) {
+            if (!storage.checkExpired(key) && storage.exists(key)) {
+                existsCount++;
+            }
+        }
+    }
+
+    return new ResponseStatus(true, `(integer) ${existsCount}`, "success");
+};
+
+/**
+ * Handle EXPIRE command - Set key expiration in seconds
+ * @param {string[]} cmd_list - Command array [command, key, seconds]
+ * @returns {ResponseStatus} - Response status object
+ */
+export const handleSessionExpire = (cmd_list) => {
+    if (cmd_list.length !== 3) {
+        return new ResponseStatus(
+            false,
+            `Expected 2 arguments, got: ${cmd_list.length - 1}`,
+            "error"
+        );
+    }
+
+    const key = cmd_list[1]?.trim();
+    const secondsStr = cmd_list[2]?.trim();
+    const seconds = parseInt(secondsStr, 10);
+
+    if (isNaN(seconds)) {
+        return new ResponseStatus(false, "ERR value is not an integer or out of range", "error");
+    }
+
+    // If key is already expired or doesn't exist
+    if (storage.checkExpired(key) || !storage.exists(key)) {
+        return new ResponseStatus(true, "(integer) 0", "success");
+    }
+
+    const success = storage.setTTL(key, seconds * 1000);
+    if (!success) {
+        return new ResponseStatus(false, "Failed to set expiration", "error");
+    }
+
+    return new ResponseStatus(true, "(integer) 1", "success");
+};
+
+/**
+ * Handle TTL command - Retrieve remaining time-to-live in seconds
+ * @param {string[]} cmd_list - Command array [command, key]
+ * @returns {ResponseStatus} - Response status object
+ */
+export const handleSessionTtl = (cmd_list) => {
     if (cmd_list.length !== 2) {
         return new ResponseStatus(
             false,
@@ -216,16 +364,55 @@ export const handleSessionExists = (cmd_list) => {
     }
 
     const key = cmd_list[1]?.trim();
+    const remainingMs = storage.getRemainingTTL(key);
 
-    // Validate key
-    if (!key) {
-        return new ResponseStatus(false, "Invalid key", "error");
+    if (remainingMs === -2) {
+        return new ResponseStatus(true, "(integer) -2", "success"); // Key does not exist/is expired
+    }
+    if (remainingMs === -1) {
+        return new ResponseStatus(true, "(integer) -1", "success"); // Key exists but has no associated TTL
     }
 
-    // Check if key exists
-    const exists = storage.exists(key);
+    const remainingSeconds = Math.round(remainingMs / 1000);
+    return new ResponseStatus(true, `(integer) ${remainingSeconds}`, "success");
+};
 
-    return new ResponseStatus(true, exists ? "OK" : "NOT OK", "success");
+/**
+ * Handle PING command - Check connection
+ * @param {string[]} cmd_list - Command array [command, message]
+ * @returns {ResponseStatus} - Response status object
+ */
+export const handleSessionPing = (cmd_list) => {
+    if (cmd_list.length > 2) {
+        return new ResponseStatus(
+            false,
+            `Expected at most 1 argument, got: ${cmd_list.length - 1}`,
+            "error"
+        );
+    }
+
+    if (cmd_list.length === 2) {
+        return new ResponseStatus(true, cmd_list[1], "success");
+    }
+
+    return new ResponseStatus(true, "PONG", "success");
+};
+
+/**
+ * Handle ECHO command - Echo back the input message
+ * @param {string[]} cmd_list - Command array [command, message]
+ * @returns {ResponseStatus} - Response status object
+ */
+export const handleSessionEcho = (cmd_list) => {
+    if (cmd_list.length !== 2) {
+        return new ResponseStatus(
+            false,
+            `Expected 1 argument, got: ${cmd_list.length - 1}`,
+            "error"
+        );
+    }
+
+    return new ResponseStatus(true, cmd_list[1], "success");
 };
 
 /**
@@ -234,7 +421,7 @@ export const handleSessionExists = (cmd_list) => {
  * @returns {ResponseStatus} - Response status object
  */
 export const handleSessionKeys = (cmd_list) => {
-    // Get all keys
+    // Get all non-expired keys
     const keys = storage.getAllKeys();
 
     if (keys.length === 0) {
@@ -253,7 +440,6 @@ export const handleSessionKeys = (cmd_list) => {
  * @returns {ResponseStatus} - Response status object
  */
 export const handleSessionClear = (cmd_list) => {
-
     return new ResponseStatus(true, "OK", "success");
 };
 
@@ -279,6 +465,10 @@ export const SESSION_COMMANDS = {
     'keys': handleSessionKeys,
     'clear': handleSessionClear,
     'cherrypluck': handleSessionFlushAll, // Alias for clear
+    'expire': handleSessionExpire,
+    'ttl': handleSessionTtl,
+    'ping': handleSessionPing,
+    'echo': handleSessionEcho,
 };
 
 /**
@@ -322,16 +512,20 @@ export const handleSessionCommand = (commandString) => {
  */
 export const handleSessionHelp = () => {
     const helpText = `Available Session Commands:
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-SET <key> <value>    - Store a key-value pair
-GET <key>            - Retrieve value for a key
-DEL <key>            - Delete a key
-EXISTS <key>         - Check if a key exists
-KEYS                 - List all stored keys
-CLEAR                - Clear Terminal
-CHERRYPLUCK          - Clear all session data
-HELP                 - Show this help message
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+SET <key> <value> [EX sec] [PX ms] - Store a key with optional TTL
+GET <key>                          - Retrieve value for a key
+DEL <key> [key2 ...]               - Delete key(s)
+EXISTS <key> [key2 ...]            - Check existence of key(s)
+EXPIRE <key> <seconds>             - Set timeout on a key
+TTL <key>                          - Get remaining time to live
+PING [message]                     - Ping the server
+ECHO <message>                     - Echo a message
+KEYS                               - List all stored keys
+CLEAR                              - Clear Terminal
+CHERRYPLUCK                        - Clear all session data
+HELP                               - Show this help message
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 Note: Data is stored in session storage and will 
 be cleared when the browser tab is closed.`;

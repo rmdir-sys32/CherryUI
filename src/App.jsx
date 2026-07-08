@@ -2,8 +2,6 @@ import { AnimatedGridPattern } from "@/components/ui/animated-grid-pattern";
 import { cn } from "@/lib/utils";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
-import { Suspense } from "react";
-import { Tweet } from "react-tweet";
 import { Terminal } from './components/Terminal/Terminal';
 function App() {
     return (
@@ -79,8 +77,8 @@ function App() {
                 <div className="flex flex-col justify-center items-center gap-2">
                     <div className="flex items-center gap-2">
                         <p className="text-white/60 font-bold">Use via 🐋</p>
-                        <a href="https://hub.docker.com/r/mtabish/cherrydb" target="_blank" rel="noopener noreferrer" >
-                            <img src="https://img.shields.io/badge/docker-mtabish%2Fcherrydb-blue.svg?logo=docker" alt="Docker Hub" />
+                        <a href="https://hub.docker.com/r/mtabish/cherrydb-java" target="_blank" rel="noopener noreferrer" >
+                            <img src="https://img.shields.io/badge/docker-mtabish%2Fcherrydb--java-blue.svg?logo=docker" alt="Docker Hub" />
                         </a>
                     </div>
                     <div>
